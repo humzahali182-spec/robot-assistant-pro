@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📊 لوحة تحكم المطور</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --panel-light: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --border: #334155;
+      --primary: #6366f1; --primary-dark: #4f46e5;
+      --success: #22c55e; --warning: #f59e0b; --danger: #ef4444;
+      --cyan: #22d3ee; --purple: #a855f7;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; min-height: 100vh; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .header h1 { font-size: 1.4rem; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+    .btn:hover { border-color: var(--primary); background: rgba(99,102,241,0.15); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-dark); }
+    .btn.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #ef4444; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; position: relative; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+    .stat-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+    .stat-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--cyan)); }
+    .stat-icon { font-size: 1.6rem; margin-bottom: 8px; display: block; }
+    .stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-change { font-size: 0.72rem; color: var(--success); margin-top: 6px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .chart-card, .list-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .chart-card h3, .list-card h3 { font-size: 0.95rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .chart-card canvas { width: 100%; display: block; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.85rem; }
+    .list-item:last-child { border-bottom: none; }
+    .list-item-value { color: var(--primary); font-weight: 600; background: rgba(99,102,241,0.15); padding: 2px 10px; border-radius: 10px; font-size: 0.78rem; }
+    .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 0.82rem; }
+    .progress-label { flex: 0 0 100px; color: var(--muted); }
+    .progress-track { flex: 1; height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--cyan)); border-radius: 4px; transition: width 0.6s ease; }
+    .progress-value { flex: 0 0 50px; text-align: left; color: var(--primary); font-weight: 600; font-size: 0.78rem; }
+    .info-banner { background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); border-radius: 12px; padding: 12px 16px; font-size: 0.82rem; color: var(--muted); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .data-table th, .data-table td { padding: 8px 12px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .data-table th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    @media (max-width: 600px) { body { padding: 12px; } .stat-value { font-size: 1.5rem; } .charts-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 لوحة تحكم المطور</h1>
+      <div class="header-actions">
+        <button class="btn" id="refreshBtn">🔄 تحديث</button>
+        <button class="btn" id="exportJsonBtn">📥 JSON</button>
+        <button class="btn" id="exportCsvBtn">📊 CSV</button>
+        <button class="btn" id="importBtn">📤 استيراد</button>
+        <button class="btn danger" id="clearBtn">🗑️ محو</button>
+        <input type="file" id="importFile" accept=".json" hidden />
+      </div>
+    </div>
+    <div class="info-banner">
+      <span>ℹ️</span>
+      <span>جميع الإحصائيات محفوظة محلياً في متصفحك. لا تُرسل لأي خادم.</span>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="charts-grid">
+      <div class="chart-card"><h3>📈 النشاط اليومي (آخر 7 أيام)</h3><canvas id="activityChart" height="180"></canvas></div>
+      <div class="chart-card"><h3>🎯 توزيع AI مقابل المحلي</h3><canvas id="sourceChart" height="180"></canvas></div>
+    </div>
+    <div class="charts-grid">
+      <div class="list-card"><h3>🎬 أكثر الأوامر استخداماً</h3><div id="topCommands"></div></div>
+      <div class="list-card"><h3>🎭 الشخصيات المستخدمة</h3><div id="topPersonas"></div></div>
+    </div>
+    <div class="list-card"><h3>⚡ أداء الذكاء الاصطناعي</h3><div id="performanceList"></div></div>
+    <div class="list-card">
+      <h3>📅 سجل النشاط اليومي</h3>
+      <table class="data-table">
+        <thead><tr><th>التاريخ</th><th>اليوم</th><th>عدد الرسائل</th></tr></thead>
+        <tbody id="activityTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="analytics.js"></script>
+  <script>
+    function formatNumber(n) { return new Intl.NumberFormat("ar-EG").format(n); }
+    function formatDuration(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      if (h > 0) return `${h} س ${m} د`;
+      if (m > 0) return `${m} د ${s} ث`;
+      return `${s} ث`;
+    }
+
+    function renderStats() {
+      const s = Analytics.getStats();
+      const cards = [
+        { icon: "💬", value: formatNumber(s.totalMessages), label: "إجمالي الرسائل", change: `${formatNumber(s.userMessages)} مستخدم / ${formatNumber(s.botMessages)} رد` },
+        { icon: "🤖", value: formatNumber(s.aiCalls), label: "نداءات AI", change: `نسبة النجاح: ${s.aiSuccessRate}%` },
+        { icon: "🏠", value: formatNumber(s.localCalls), label: "ردود محلية", change: "بدون API" },
+        { icon: "⏱️", value: formatDuration(s.totalActiveTime), label: "وقت الاستخدام", change: `${s.sessions} جلسة` },
+        { icon: "🧠", value: formatNumber(s.factsSaved), label: "حقائق محفوظة", change: `${s.factsTotal} إجمالي` },
+        { icon: "⚡", value: `${s.aiAvgRT} ms`, label: "متوسط استجابة AI", change: s.aiAvgRT < 500 ? "سريع ✨" : s.aiAvgRT < 1500 ? "متوسط" : "بطيء ⚠️" },
+        { icon: "🔄", value: formatNumber(s.updatesChecked), label: "فحص التحديثات", change: `${s.updatesInstalled} مثبتة` },
+        { icon: "📅", value: formatNumber(s.sessions), label: "الجلسات", change: `منذ ${new Date(s.firstUsed).toLocaleDateString("ar")}` },
+      ];
+      document.getElementById("statsGrid").innerHTML = cards.map((c) => `
+        <div class="stat-card">
+          <span class="stat-icon">${c.icon}</span>
+          <div class="stat-value">${c.value}</div>
+          <div class="stat-label">${c.label}</div>
+          <div class="stat-change">${c.change}</div>
+        </div>`).join("");
+    }
+
+    function renderActivityChart() {
+      const canvas = document.getElementById("activityChart");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = 180 * dpr;
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = 180, pad = 30;
+      ctx.clearRect(0, 0, W, H);
+      const data = Analytics.getDailyActivity(7);
+      const max = Math.max(...data.map((d) => d.messages), 1);
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = H - pad - (i / 4) * (H - pad - 20);
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - 10, y); ctx.stroke();
+        ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif"; ctx.textAlign = "right";
+        ctx.fillText(Math.round((max * i) / 4), pad - 6, y + 3);
+      }
+      const barW = (W - pad - 20) / data.length * 0.6;
+      const gap = (W - pad - 20) / data.length;
+      data.forEach((d, i) => {
+        const barH = (d.messages / max) * (H - pad - 20);
+        const x = pad + i * gap + (gap - barW) / 2;
+        const y = H - pad - barH;
+        const grad = ctx.createLinearGradient(0, y, 0, H - pad);
+        grad.addColorStop(0, "#6366f1"); grad.addColorStop(1, "#22d3ee");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.roundRect(x, y, barW, barH, [6, 6, 0, 0]); ctx.fill();
+        if (d.messages > 0) {
+          ctx.fillStyle = "#f8fafc"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(d.messages, x + barW / 2, y - 5);
+        }
+        ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(d.label, x + barW / 2, H - 10);
+      });
+    }
+
+    function renderSourceChart() {
+      const canvas = document.getElementById("sourceChart");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = 180 * dpr;
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = 180;
+      const cx = W / 2, cy = H / 2, radius = 65;
+      ctx.clearRect(0, 0, W, H);
+      const s = Analytics.getStats();
+      const total = s.aiCalls + s.localCalls || 1;
+      const aiPercent = s.aiCalls / total;
+      const localPercent = s.localCalls / total;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + aiPercent * Math.PI * 2);
+      ctx.closePath(); ctx.fillStyle = "#6366f1"; ctx.fill();
+      if (localPercent > 0) {
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, -Math.PI / 2 + aiPercent * Math.PI * 2, -Math.PI / 2 + Math.PI * 2);
+        ctx.closePath(); ctx.fillStyle = "#22d3ee"; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, radius * 0.6, 0, Math.PI * 2); ctx.fillStyle = "#1e293b"; ctx.fill();
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(total, cx, cy - 2);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif"; ctx.fillText("رد", cx, cy + 16);
+      const legend = [
+        { color: "#6366f1", label: `AI (${Math.round(aiPercent * 100)}%)` },
+        { color: "#22d3ee", label: `محلي (${Math.round(localPercent * 100)}%)` },
+      ];
+      legend.forEach((l, i) => {
+        const y = 20 + i * 22;
+        ctx.fillStyle = l.color; ctx.fillRect(W - 140, y, 12, 12);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "12px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(l.label, W - 124, y + 10);
+      });
+    }
+
+    function renderTopCommands() {
+      const commands = Analytics.getTopCommands(5);
+      const container = document.getElementById("topCommands");
+      if (!commands.length) { container.innerHTML = `<div class="list-item"><span class="muted">لا توجد أوامر بعد</span></div>`; return; }
+      container.innerHTML = commands.map((c) => `<div class="list-item"><span>${c.cmd}</span><span class="list-item-value">${c.count}×</span></div>`).join("");
+    }
+
+    function renderTopPersonas() {
+      const personas = Analytics.getTopPersonas();
+      const container = document.getElementById("topPersonas");
+      const emojis = { general: "🤖", coder: "👨‍💻", teacher: "👨‍🏫", doctor: "🩺", comedian: "😄" };
+      if (!personas.length) { container.innerHTML = `<div class="list-item"><span class="muted">لم تستخدم أي شخصية بعد</span></div>`; return; }
+      container.innerHTML = personas.map((p) => `
+        <div class="progress-row">
+          <span class="progress-label">${emojis[p.name] || "🎭"} ${p.name}</span>
+          <div class="progress-track"><div class="progress-fill" style="width: ${p.percent}%"></div></div>
+          <span class="progress-value">${p.percent}%</span>
+        </div>`).join("");
+    }
+
+    function renderPerformance() {
+      const s = Analytics.getStats();
+      const items = [
+        { label: "⏱️ متوسط زمن الاستجابة", value: `${s.aiAvgRT} ms` },
+        { label: "⚡ أسرع استجابة", value: `${s.aiMinRT} ms` },
+        { label: "🐌 أبطأ استجابة", value: `${s.aiMaxRT} ms` },
+        { label: "✅ نجاح AI", value: `${s.aiSuccessRate}%` },
+        { label: "❌ أخطاء AI", value: `${s.aiErrors}` },
+      ];
+      document.getElementById("performanceList").innerHTML = items.map((i) =>
+        `<div class="list-item"><span>${i.label}</span><span class="list-item-value">${i.value}</span></div>`).join("");
+    }
+
+    function renderActivityTable() {
+      const data = Analytics.getDailyActivity(14);
+      document.getElementById("activityTable").innerHTML = data.reverse().map((d) => {
+        const date = new Date(d.date);
+        return `<tr><td>${date.toLocaleDateString("ar", { year: "numeric", month: "short", day: "numeric" })}</td><td>${d.label}</td><td><span class="list-item-value">${d.messages}</span></td></tr>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderStats(); renderActivityChart(); renderSourceChart();
+      renderTopCommands(); renderTopPersonas(); renderPerformance(); renderActivityTable();
+    }
+
+    document.getElementById("refreshBtn").onclick = renderAll;
+    document.getElementById("exportJsonBtn").onclick = () => downloadFile(`robot-analytics-${Date.now()}.json`, Analytics.exportJSON(), "application/json");
+    document.getElementById("exportCsvBtn").onclick = () => downloadFile(`robot-analytics-${Date.now()}.csv`, Analytics.exportCSV(), "text/csv;charset=utf-8");
+    document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+    document.getElementById("importFile").onchange = (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (Analytics.importJSON(ev.target.result)) { renderAll(); alert("✅ تم الاستيراد"); }
+        else alert("❌ ملف غير صالح");
+      };
+      reader.readAsText(file);
+    };
+    document.getElementById("clearBtn").onclick = () => {
+      if (confirm("⚠️ محو كل الإحصائيات؟")) { Analytics.clear(); renderAll(); }
+    };
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    Analytics.init();
+    renderAll();
+    setInterval(renderAll, 5000);
+  </script>
+</body>
+</html>

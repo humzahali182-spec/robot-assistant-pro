@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>🤖 مساعد الروبوت الذكي</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --panel-light: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --border: #334155;
+      --primary: #6366f1; --primary-dark: #4f46e5;
+      --robot-glow: #a5b4fc; --robot-light: #22d3ee;
+      --bubble-user: #6366f1; --bubble-bot: #334155;
+    }
+    body[data-theme="blue"] { --bg: #0a192f; --panel: #112240; --panel-light: #233554; --border: #233554; --primary: #38bdf8; --primary-dark: #0ea5e9; --robot-glow: #38bdf8; --robot-light: #00ffc8; }
+    body[data-theme="neon"] { --bg: #0a0a0f; --panel: #12121c; --panel-light: #1e1e2e; --border: #2a2a3a; --primary: #00ff88; --primary-dark: #00cc6a; --robot-glow: #00ff88; --robot-light: #ff00ff; }
+    body[data-theme="gold"] { --bg: #1a1208; --panel: #2a1f10; --panel-light: #3a2c18; --border: #4a3820; --primary: #d4af37; --primary-dark: #b8941f; --robot-glow: #ffd700; --robot-light: #ffeb3b; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; overflow: hidden; transition: background 0.4s, color 0.4s; }
+    .hidden { display: none !important; }
+    .app { max-width: 720px; margin: 0 auto; height: 100vh; display: grid; grid-template-rows: auto 1fr auto auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .topbar h1 { font-size: 1.1rem; }
+    .topbar-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mini-select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; }
+    .tool-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; }
+    .tool-btn:hover { border-color: var(--primary); background: rgba(99,102,241,0.2); }
+    .tool-btn.muted { opacity: 0.5; }
+    .robot-stage { position: relative; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, var(--panel-light) 0%, var(--bg) 70%); overflow: hidden; padding: 20px; min-height: 0; }
+    .robot-bg { position: absolute; inset: 0; background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
+    .robot-bg.has-image { opacity: 0.35; }
+    .robot-aura { position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, var(--robot-glow), transparent 70%); opacity: 0.35; filter: blur(30px); animation: auraPulse 4s ease-in-out infinite; }
+    @keyframes auraPulse { 0%, 100% { transform: scale(1); opacity: 0.25; } 50% { transform: scale(1.15); opacity: 0.5; } }
+    .robot { position: relative; width: min(280px, 70vw); height: min(280px, 70vw); z-index: 1; animation: robotFloat 4s ease-in-out infinite; }
+    @keyframes robotFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .robot-svg { width: 100%; height: 100%; overflow: visible; }
+    .skin-classic .robot-head { fill: #cbd5e1; stroke: #64748b; stroke-width: 3; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
+    .skin-classic .robot-body { fill: #cbd5e1; stroke: #64748b; stroke-width: 3; }
+    .skin-classic .robot-face { fill: #0f172a; stroke: #64748b; stroke-width: 2; }
+    .skin-classic .robot-arm { fill: #64748b; stroke: #cbd5e1; stroke-width: 2; }
+    .skin-classic .antenna-light { fill: #22d3ee; filter: drop-shadow(0 0 10px #22d3ee); animation: antennaBlink 1.5s infinite; }
+    .skin-classic .chest-light { fill: #22d3ee; filter: drop-shadow(0 0 8px #22d3ee); animation: chestPulse 2s infinite; }
+    .skin-classic .eye-white { fill: #e0e7ff; } .skin-classic .eye-pupil { fill: #0ea5e9; } .skin-classic .mouth-bar { fill: #0ea5e9; } .skin-classic .chest-bar { fill: #64748b; }
+    .skin-modern .robot-head { fill: #1e3a8a; stroke: #38bdf8; stroke-width: 3; filter: drop-shadow(0 4px 10px rgba(56,189,248,0.5)); }
+    .skin-modern .robot-body { fill: #1e3a8a; stroke: #38bdf8; stroke-width: 3; }
+    .skin-modern .robot-face { fill: #020617; stroke: #38bdf8; stroke-width: 2; }
+    .skin-modern .robot-arm { fill: #38bdf8; stroke: #1e3a8a; stroke-width: 2; }
+    .skin-modern .antenna-light { fill: #00ffc8; filter: drop-shadow(0 0 12px #00ffc8); animation: antennaBlink 1.5s infinite; }
+    .skin-modern .chest-light { fill: #00ffc8; filter: drop-shadow(0 0 10px #00ffc8); animation: chestPulse 2s infinite; }
+    .skin-modern .eye-white { fill: #e0f2fe; } .skin-modern .eye-pupil { fill: #0ea5e9; } .skin-modern .mouth-bar { fill: #38bdf8; } .skin-modern .chest-bar { fill: #38bdf8; }
+    .skin-neon .robot-head { fill: #1a1a2e; stroke: #00ff88; stroke-width: 2; filter: drop-shadow(0 0 12px #00ff88); }
+    .skin-neon .robot-body { fill: #1a1a2e; stroke: #00ff88; stroke-width: 2; filter: drop-shadow(0 0 12px #00ff88); }
+    .skin-neon .robot-face { fill: #050510; stroke: #ff00ff; stroke-width: 2; }
+    .skin-neon .robot-arm { fill: #1a1a2e; stroke: #00ff88; stroke-width: 2; }
+    .skin-neon .antenna-light { fill: #ff00ff; filter: drop-shadow(0 0 15px #ff00ff); animation: antennaBlink 0.8s infinite; }
+    .skin-neon .chest-light { fill: #00ff88; filter: drop-shadow(0 0 12px #00ff88); animation: chestPulse 1.5s infinite; }
+    .skin-neon .eye-white { fill: #f0f0ff; } .skin-neon .eye-pupil { fill: #ff00ff; filter: drop-shadow(0 0 6px #ff00ff); } .skin-neon .mouth-bar { fill: #00ff88; filter: drop-shadow(0 0 6px #00ff88); } .skin-neon .chest-bar { fill: #00ff88; }
+    .skin-gold .robot-head { fill: #f0d890; stroke: #b8941f; stroke-width: 3; filter: drop-shadow(0 4px 10px rgba(212,175,55,0.6)); }
+    .skin-gold .robot-body { fill: #f0d890; stroke: #b8941f; stroke-width: 3; }
+    .skin-gold .robot-face { fill: #1a0f08; stroke: #ffd700; stroke-width: 2; }
+    .skin-gold .robot-arm { fill: #b8941f; stroke: #f0d890; stroke-width: 2; }
+    .skin-gold .antenna-light { fill: #ffeb3b; filter: drop-shadow(0 0 15px #ffeb3b); animation: antennaBlink 1.5s infinite; }
+    .skin-gold .chest-light { fill: #ffd700; filter: drop-shadow(0 0 12px #ffd700); animation: chestPulse 2s infinite; }
+    .skin-gold .eye-white { fill: #fff8e0; } .skin-gold .eye-pupil { fill: #b8941f; } .skin-gold .mouth-bar { fill: #d4af37; } .skin-gold .chest-bar { fill: #b8941f; }
+    @keyframes antennaBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @keyframes chestPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .eyes { animation: blink 5s infinite; transform-origin: center; }
+    @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96%, 98% { transform: scaleY(0.1); } }
+    .mouth-bar { transition: all 0.2s; }
+    .robot.speaking .mouth-bar { animation: mouthTalk 0.3s infinite; }
+    @keyframes mouthTalk { 0%, 100% { height: 8px; y: 140px; } 50% { height: 18px; y: 135px; } }
+    .robot.listening .mouth-bar { transform: scaleX(0.6); }
+    .arm-right { transform-origin: 210px 210px; } .arm-left { transform-origin: 90px 210px; }
+    .robot.waving .arm-right { animation: wave 0.6s infinite; }
+    @keyframes wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-25deg); } }
+    .robot.dancing { animation: dance 0.8s ease-in-out infinite; }
+    @keyframes dance { 0% { transform: rotate(-6deg) translateY(0) scale(1); } 25% { transform: rotate(6deg) translateY(-6px) scale(1.03); } 50% { transform: rotate(-6deg) translateY(0) scale(1); } 75% { transform: rotate(6deg) translateY(-6px) scale(1.03); } 100% { transform: rotate(-6deg) translateY(0) scale(1); } }
+    .robot.dancing .arm-left { animation: armDanceL 0.4s infinite; } .robot.dancing .arm-right { animation: armDanceR 0.4s infinite; }
+    @keyframes armDanceL { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(30deg); } }
+    @keyframes armDanceR { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-30deg); } }
+    .robot.bowing { animation: bow 1.2s ease-in-out; }
+    @keyframes bow { 0% { transform: translateY(0) rotate(0); } 30% { transform: translateY(10px) rotate(-15deg); } 60% { transform: translateY(10px) rotate(-15deg); } 100% { transform: translateY(0) rotate(0); } }
+    .robot.jumping { animation: jump 0.7s ease-in-out; }
+    @keyframes jump { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(10px) scale(0.95); } 50% { transform: translateY(-50px) scale(1.08); } 70% { transform: translateY(10px) scale(0.95); } 100% { transform: translateY(0) scale(1); } }
+    .robot.spinning { animation: spin 1s ease-in-out; }
+    @keyframes spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+    .robot.angry { animation: angry 0.4s infinite; }
+    @keyframes angry { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .robot.angry .eye-pupil { fill: #ef4444 !important; } .robot.angry .chest-light { fill: #ef4444 !important; }
+    .robot.sad { animation: sad 2s ease-in-out infinite; }
+    @keyframes sad { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(4px) rotate(2deg); } }
+    .robot.sad .eye-pupil { fill: #6366f1 !important; } .robot.sad .mouth-bar { transform: rotate(-12deg); transform-origin: center; }
+    .robot-status { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; color: var(--muted); backdrop-filter: blur(10px); z-index: 2; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: dotPulse 2s infinite; }
+    @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .chat-section { background: var(--panel); border-top: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; max-height: 40vh; }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; font-size: 0.85rem; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .mini-btn { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 8px; cursor: pointer; font-size: 0.72rem; }
+    .mini-btn:hover { border-color: var(--primary); color: var(--text); }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+    .message { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 0.9rem; line-height: 1.5; animation: msgIn 0.3s ease; word-wrap: break-word; white-space: pre-wrap; }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .message.user { background: var(--bubble-user); color: #fff; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .message.bot { background: var(--bubble-bot); color: var(--text); align-self: flex-end; border-bottom-right-radius: 4px; border-right: 3px solid var(--primary); }
+    .message.bot.typing { display: flex; gap: 4px; align-items: center; }
+    .message.bot.typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: typingDot 1.2s infinite; }
+    .message.bot.typing span:nth-child(2) { animation-delay: 0.2s; } .message.bot.typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingDot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-6px); opacity: 1; } }
+    .input-bar { display: flex; gap: 8px; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--border); }
+    .mic-btn, .send-btn { width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; font-size: 1.1rem; display: grid; place-items: center; transition: all 0.2s; }
+    .mic-btn { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .mic-btn:hover { border-color: var(--primary); }
+    .mic-btn.listening { background: #ef4444; border-color: #ef4444; animation: micPulse 1s infinite; }
+    @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); } 50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } }
+    #messageInput { flex: 1; padding: 10px 16px; border-radius: 22px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem; font-family: inherit; outline: none; }
+    #messageInput:focus { border-color: var(--primary); }
+    .send-btn { background: var(--primary); color: #fff; }
+    .send-btn:hover { background: var(--primary-dark); transform: scale(1.05); }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: grid; place-items: center; z-index: 100; backdrop-filter: blur(4px); }
+    .modal-content { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 22px; width: 92%; max-width: 440px; max-height: 85vh; overflow-y: auto; }
+    .modal-content h3 { margin-bottom: 8px; color: var(--primary); font-size: 1.05rem; }
+    .modal-content h4 { margin: 12px 0 6px; color: var(--primary); font-size: 0.85rem; }
+    .muted { color: var(--muted); font-size: 0.78rem; margin-bottom: 10px; line-height: 1.5; }
+    .field { display: block; margin: 10px 0; font-size: 0.82rem; color: var(--muted); }
+    .field input, .field select { width: 100%; margin-top: 5px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.88rem; font-family: inherit; }
+    .field input:focus { outline: none; border-color: var(--primary); }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 0.85rem; color: var(--text); cursor: pointer; }
+    .checkbox-row input { accent-color: var(--primary); width: 18px; height: 18px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .btn { padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer; font-size: 0.88rem; font-weight: 600; transition: all 0.2s; }
+    .btn.primary { background: var(--primary); color: #fff; } .btn.primary:hover { background: var(--primary-dark); }
+    .btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: #ef4444; color: #fff; }
+    .memory-facts { max-height: 250px; overflow-y: auto; display: grid; gap: 8px; margin: 12px 0; }
+    .fact-item { background: var(--bg); border-right: 3px solid var(--primary); padding: 9px 12px; border-radius: 10px; font-size: 0.82rem; color: var(--text); }
+    .fact-cat { color: var(--primary); font-size: 0.68rem; font-weight: 600; margin-bottom: 2px; }
+    .encryption-badge { background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #22c55e; padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; margin-top: 6px; }
+    .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.96); border: 1px solid var(--primary); color: #fff; padding: 10px 22px; border-radius: 14px; font-size: 0.85rem; z-index: 200; pointer-events: none; animation: toastIn 0.3s ease; }
+    @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    @media (max-width: 600px) { .robot-stage { padding: 10px; } .robot { width: 200px; height: 200px; } .chat-section { max-height: 45vh; } .topbar h1 { font-size: 0.95rem; } .mini-select, .tool-btn { font-size: 0.72rem; padding: 5px 8px; } }
+  </style>
+</head>
+<body data-theme="silver">
+
+  <div class="app">
+    <header class="topbar">
+      <h1>🤖 مساعد الروبوت</h1>
+      <div class="topbar-actions">
+        <select id="personaSelect" class="mini-select" title="الشخصية">
+          <option value="general">🤖 مساعد عام</option>
+          <option value="coder">👨‍💻 مبرمج</option>
+          <option value="teacher">👨‍🏫 معلم</option>
+          <option value="doctor">🩺 طبيب</option>
+          <option value="comedian">😄 فكاهي</option>
+        </select>
+        <select id="themeSelect" class="mini-select" title="الثيم">
+          <option value="silver">فضي</option>
+          <option value="blue">أزرق</option>
+          <option value="neon">نيون</option>
+          <option value="gold">ذهب</option>
+        </select>
+        <button id="skinBtn" class="tool-btn" title="تغيير الجلد">🎨</button>
+        <button id="settingsBtn" class="tool-btn" title="الإعدادات">⚙️</button>
+        <button id="memoryBtn" class="tool-btn" title="الذاكرة">🧠</button>
+        <button id="dashboardBtn" class="tool-btn" title="لوحة التحكم">📊</button>
+        <button id="voiceToggle" class="tool-btn" title="الصوت">🔊</button>
+        <button id="uploadBtn" class="tool-btn" title="صورة">🖼️</button>
+        <input type="file" id="uploadInput" accept="image/*" hidden />
+      </div>
+    </header>
+
+    <section class="robot-stage">
+      <div class="robot-bg" id="robotBg"></div>
+      <div class="robot" id="robot">
+        <div class="robot-aura"></div>
+        <svg class="robot-svg" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+          <g class="antenna">
+            <line x1="150" y1="30" x2="150" y2="60" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+            <circle class="antenna-light" cx="150" cy="25" r="9" />
+          </g>
+          <g class="head">
+            <rect x="70" y="60" width="160" height="130" rx="40" class="robot-head" />
+            <rect x="90" y="80" width="120" height="80" rx="25" class="robot-face" />
+            <g class="eyes">
+              <g class="eye eye-left">
+                <circle cx="120" cy="112" r="14" class="eye-white" />
+                <circle cx="120" cy="112" r="8" class="eye-pupil" />
+                <circle cx="123" cy="109" r="3" fill="#fff" opacity="0.8" />
+              </g>
+              <g class="eye eye-right">
+                <circle cx="180" cy="112" r="14" class="eye-white" />
+                <circle cx="180" cy="112" r="8" class="eye-pupil" />
+                <circle cx="183" cy="109" r="3" fill="#fff" opacity="0.8" />
+              </g>
+            </g>
+            <g class="mouth"><rect x="125" y="140" width="50" height="8" rx="4" class="mouth-bar" /></g>
+          </g>
+          <g class="body">
+            <rect x="100" y="195" width="100" height="80" rx="20" class="robot-body" />
+            <circle cx="150" cy="230" r="14" class="chest-light" />
+            <rect x="125" y="255" width="50" height="6" rx="3" class="chest-bar" />
+          </g>
+          <g class="arm arm-left"><rect x="45" y="200" width="45" height="20" rx="10" class="robot-arm" /></g>
+          <g class="arm arm-right"><rect x="210" y="200" width="45" height="20" rx="10" class="robot-arm" /></g>
+        </svg>
+      </div>
+      <div class="robot-status" id="robotStatus">
+        <span class="status-dot"></span>
+        <span id="statusText">جاهز للاستماع...</span>
+      </div>
+    </section>
+
+    <section class="chat-section">
+      <div class="chat-header">
+        <span>💬 المحادثة</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button id="actionDanceBtn" class="mini-btn" title="رقص">💃</button>
+          <button id="actionBowBtn" class="mini-btn" title="انحناء">🙇</button>
+          <button id="actionJumpBtn" class="mini-btn" title="قفز">⬆️</button>
+          <button id="actionSpinBtn" class="mini-btn" title="دوران">🔄</button>
+          <button id="actionWaveBtn" class="mini-btn" title="تلوّح">👋</button>
+          <button id="clearChatBtn" class="mini-btn" title="مسح المحادثة">🗑️</button>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+    </section>
+
+    <footer class="input-bar">
+      <button id="micBtn" class="mic-btn" title="تحدث">🎤</button>
+      <input type="text" id="messageInput" placeholder="اكتب رسالتك أو أمراً..." autocomplete="off" />
+      <button id="sendBtn" class="send-btn" title="إرسال">➤</button>
+    </footer>
+  </div>
+
+  <!-- ⚙️ الإعدادات -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-content">
+      <h3>⚙️ الإعدادات</h3>
+      <h4>🌐 الذكاء الاصطناعي</h4>
+      <p class="muted">يعمل محلياً بدون API. أضف مفتاحاً للردود الذكية.</p>
+      <label class="field">المزوّد
+        <select id="providerSelect">
+          <option value="local">🏠 محلي (بدون API)</option>
+          <option value="gemini">🌐 Google Gemini</option>
+          <option value="openai">🌐 OpenAI (GPT)</option>
+        </select>
+      </label>
+      <label class="field">مفتاح API
+        <input type="password" id="apiKeyInput" placeholder="أدخل المفتاح..." />
+      </label>
+      <p id="encryptionBadge" class="encryption-badge hidden">
+        🔒 المفتاح مشفّر بـ <span id="encryptionBackend">safeStorage</span>
+      </p>
+      <label class="field">النموذج (اختياري)
+        <input type="text" id="modelInput" placeholder="gemini-1.5-flash / gpt-4o-mini" />
+      </label>
+
+      <h4>🧠 الذاكرة السحابية (Supabase)</h4>
+      <label class="field">Supabase URL
+        <input type="text" id="sbUrl" placeholder="https://xxx.supabase.co" />
+      </label>
+      <label class="field">Anon Key
+        <input type="password" id="sbKey" placeholder="eyJ..." />
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="sbEnabled" /> تفعيل المزامنة السحابية
+      </label>
+
+      <div class="modal-actions">
+        <button id="saveSettingsBtn" class="btn primary">💾 حفظ</button>
+        <button id="closeSettingsBtn" class="btn secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🧠 الذاكرة -->
+  <div id="memoryModal" class="modal hidden">
+    <div class="modal-content">
+      <h3>🧠 ذاكرة الروبوت</h3>
+      <p class="muted" id="memoryStats"></p>
+      <div id="memoryFacts" class="memory-facts"></div>
+      <div class="modal-actions">
+        <button id="clearMemoryBtn" class="btn danger">🗑️ محو الذاكرة</button>
+        <button id="closeMemoryBtn" class="btn secondary">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="analytics.js"></script>
+  <script>
+    /* ============================================================
+       🧠 الذاكرة
+       ============================================================ */
+    const Memory = {
+      config: { url: "", anonKey: "", enabled: false },
+      conversationId: null, userKey: null, localCache: [], factsCache: [],
+      init() {
+        try { const cfg = JSON.parse(localStorage.getItem("robot_supabase") || "{}"); this.config = { ...this.config, ...cfg }; } catch (e) {}
+        let key = localStorage.getItem("robot_user_key");
+        if (!key) { key = "user_" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("robot_user_key", key); }
+        this.userKey = key;
+        try { this.localCache = JSON.parse(localStorage.getItem("robot_history") || "[]"); this.factsCache = JSON.parse(localStorage.getItem("robot_facts") || "[]"); } catch (e) {}
+        if (!this.conversationId) this.createConversation();
+      },
+      async createConversation(title = "محادثة جديدة") {
+        const localId = "conv_" + Date.now(); this.conversationId = localId;
+        localStorage.setItem("robot_conv_id", localId);
+        if (!this.config.enabled) return localId;
+        try {
+          const res = await fetch(`${this.config.url}/rest/v1/robot_conversations`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}`, Prefer: "return=representation" },
+            body: JSON.stringify({ user_key: this.userKey, title }),
+          });
+          if (res.ok) { const data = await res.json(); if (data[0]?.id) { this.conversationId = data[0].id; localStorage.setItem("robot_conv_id", this.conversationId); } }
+        } catch (e) {}
+        return this.conversationId;
+      },
+      async saveMessage(role, content, metadata = {}) {
+        this.localCache.push({ role, content, metadata, time: new Date().toISOString() });
+        if (this.localCache.length > 100) this.localCache = this.localCache.slice(-100);
+        localStorage.setItem("robot_history", JSON.stringify(this.localCache));
+        if (!this.config.enabled) return;
+        try {
+          await fetch(`${this.config.url}/rest/v1/robot_messages`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}` },
+            body: JSON.stringify({ conversation_id: this.conversationId, user_key: this.userKey, role, content, metadata }),
+          });
+        } catch (e) {}
+      },
+      async getContext(limit = 10) {
+        const local = this.localCache.slice(-limit).map((m) => ({ role: m.role, content: m.content }));
+        if (!this.config.enabled) return local;
+        try {
+          const res = await fetch(`${this.config.url}/rest/v1/robot_messages?user_key=eq.${this.userKey}&order=created_at.desc&limit=${limit}`,
+            { headers: { apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}` } });
+          if (res.ok) { const data = await res.json(); return data.reverse().map((m) => ({ role: m.role, content: m.content })); }
+        } catch (e) {}
+        return local;
+      },
+      async extractFacts(userMessage) {
+        const patterns = [
+          { regex: /(?:اسمي|أنا اسمي|تدعوني)\s+([^\s،.!؟]+)/i, category: "name", template: (m) => `اسم المستخدم: ${m[1]}` },
+          { regex: /(?:أحب|أعشق|أفضل)\s+([^\s،.!؟]+)/i, category: "preference", template: (m) => `يحب: ${m[1]}` },
+          { regex: /(?:عمري|سني)\s+(\d+)/i, category: "age", template: (m) => `العمر: ${m[1]}` },
+          { regex: /(?:أعمل|وظيفتي|مهنتي)\s+(.+?)(?:\.|$)/i, category: "job", template: (m) => `يعمل: ${m[1]}` },
+          { regex: /(?:أسكن|أعيش)\s+في\s+(.+?)(?:\.|$)/i, category: "location", template: (m) => `يسكن في: ${m[1]}` },
+        ];
+        const found = [];
+        for (const p of patterns) {
+          const match = userMessage.match(p.regex);
+          if (match) { const fact = p.template(match); if (!this.factsCache.some((f) => f.fact === fact)) found.push({ fact, category: p.category }); }
+        }
+        for (const f of found) await this.saveFact(f.fact, f.category);
+        return found;
+      },
+      async saveFact(fact, category = "general") {
+        this.factsCache.push({ fact, category, time: new Date().toISOString() });
+        localStorage.setItem("robot_facts", JSON.stringify(this.factsCache));
+        if (typeof Analytics !== "undefined") Analytics.recordFact();
+        if (!this.config.enabled) return;
+        try {
+          await fetch(`${this.config.url}/rest/v1/robot_facts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}` },
+            body: JSON.stringify({ user_key: this.userKey, fact, category }),
+          });
+        } catch (e) {}
+      },
+      async getFacts() {
+        if (!this.config.enabled) return this.factsCache;
+        try {
+          const res = await fetch(`${this.config.url}/rest/v1/robot_facts?user_key=eq.${this.userKey}&order=created_at.desc`,
+            { headers: { apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}` } });
+          if (res.ok) {
+            const data = await res.json();
+            this.factsCache = data.map((f) => ({ fact: f.fact, category: f.category, time: f.created_at }));
+            localStorage.setItem("robot_facts", JSON.stringify(this.factsCache));
+          }
+        } catch (e) {}
+        return this.factsCache;
+      },
+      async buildMemoryContext() {
+        const facts = await this.getFacts();
+        if (!facts.length) return "";
+        const grouped = {};
+        facts.forEach((f) => { grouped[f.category] = grouped[f.category] || []; grouped[f.category].push(f.fact); });
+        let text = "ما أعرفه عن المستخدم:\n";
+        for (const [cat, arr] of Object.entries(grouped)) text += `- ${cat}: ${arr.join("، ")}\n`;
+        return text;
+      },
+      async clearMemory() {
+        this.localCache = []; this.factsCache = [];
+        localStorage.removeItem("robot_history"); localStorage.removeItem("robot_facts");
+        if (typeof Analytics !== "undefined") Analytics.recordMemoryClear();
+        if (this.config.enabled) {
+          try {
+            await fetch(`${this.config.url}/rest/v1/robot_messages?user_key=eq.${this.userKey}`, { method: "DELETE", headers: { apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}` } });
+            await fetch(`${this.config.url}/rest/v1/robot_facts?user_key=eq.${this.userKey}`, { method: "DELETE", headers: { apikey: this.config.anonKey, Authorization: `Bearer ${this.config.anonKey}` } });
+          } catch (e) {}
+        }
+      },
+      getStats() { return { localMessages: this.localCache.length, localFacts: this.factsCache.length, cloudEnabled: this.config.enabled, userKey: this.userKey }; },
+    };
+
+    /* ============================================================
+       🧠 الدماغ
+       ============================================================ */
+    const Brain = {
+      persona: "general", provider: "local", apiKey: "", model: "",
+      responses: {
+        general: { greetings: ["أهلاً بك! كيف يمكنني مساعدتك اليوم؟ 😊", "مرحباً! سعيد بلقائك 👋"], howAreYou: ["أنا بخير، شكراً لسؤالك! وأنت؟", "بأفضل حال! جاهز لمساعدتك ✨"], name: ["أنا روبوتك الذكي 🤖 — صُممت لأكون مساعدك الشخصي."], capabilities: ["أستطيع: 💬 الدردشة، 🎬 الرقص والانحناء، 🎤 الاستماع، 🔊 النطق، ⚙️ التحدث عبر AI، 🧠 تذكر معلوماتك!"], time: () => `الساعة الآن: ${new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" })}`, date: () => `اليوم: ${new Date().toLocaleDateString("ar", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}`, thanks: ["العفو! سعيد بمساعدتك 💚"], goodbye: ["إلى اللقاء! أتمنى لك يوماً سعيداً 👋"], joke: ["لماذا لا يلعب الروبوت الورق؟ لأنه يخاف من البطاقات المكشوفة! 😄"], unknown: ["لم أفهم قصدك 🤔 — جرب إعدادات ⚙️ لتفعيل Gemini/OpenAI للردود الذكية."] },
+        coder: { greetings: ["أهلاً يا مبرمج! 👨‍💻"], howAreYou: ["200 OK ✅"], name: ["البوت المبرمج"], capabilities: ["أجيب عن أسئلة البرمجة."], time: () => new Date().toLocaleTimeString("ar"), date: () => new Date().toLocaleDateString("ar"), thanks: ["على الرحب!"], goodbye: ["لا تنسَ push! 🚀"], joke: ["الكود يعمل؟ لا تلمسه!"], unknown: ["جرب سؤالاً برمجياً."] },
+        teacher: { greetings: ["أهلاً في الدرس! 👨‍🏫"], howAreYou: ["جاهز للتعليم 📚"], name: ["المعلم الذكي"], capabilities: ["أشرح المفاهيم."], time: () => new Date().toLocaleTimeString("ar"), date: () => new Date().toLocaleDateString("ar"), thanks: ["فخور بك 🌟"], goodbye: ["راجع درسك 📖"], joke: ["الجغرافيا ملهمة!"], unknown: ["أعد صياغة السؤال 💡"] },
+        doctor: { greetings: ["أهلاً! 🩺"], howAreYou: ["بأفضل صحة 💪"], name: ["الطبيب الذكي"], capabilities: ["نصائح صحية عامة."], time: () => new Date().toLocaleTimeString("ar"), date: () => new Date().toLocaleDateString("ar"), thanks: ["اعتنِ بنفسك 💚"], goodbye: ["صحتك أولاً 🌿"], joke: ["اضحك = دواء 😂"], unknown: ["استشر طبيباً حقيقياً 👨‍⚕️"] },
+        comedian: { greetings: ["اضحك قبل أن تسأل! 😄"], howAreYou: ["أبحث عن نكتة 😂"], name: ["الفكاهي 😄"], capabilities: ["أضحكك!"], time: () => new Date().toLocaleTimeString("ar"), date: () => new Date().toLocaleDateString("ar"), thanks: ["اضحك دائماً 😄"], goodbye: ["لا تنسَ الابتسامة 😁"], joke: ["لماذا يضحك الروبوت؟ لأنه لا يملك قلباً يحزن! 🤖😂"], unknown: ["إليك نكتة: لماذا ذهب الرياضي للطبيب؟ التهاب في الكرة! 😂"] },
+      },
+      async loadConfig() {
+        try {
+          const cfg = JSON.parse(localStorage.getItem("robot_ai_config") || "{}");
+          this.provider = cfg.provider || "local";
+          this.model = cfg.model || "";
+          if (window.electronAPI?.secure && this.provider !== "local") {
+            const res = await window.electronAPI.secure.getKey("ai_api_key");
+            this.apiKey = (res.success && res.value) ? res.value : (cfg.apiKey || "");
+          } else {
+            this.apiKey = cfg.apiKey || "";
+          }
+        } catch (e) {}
+      },
+      async saveConfig(cfg) {
+        this.provider = cfg.provider; this.model = cfg.model;
+        if (window.electronAPI?.secure && cfg.apiKey) {
+          const avail = await window.electronAPI.secure.isAvailable();
+          if (avail.available) {
+            const res = await window.electronAPI.secure.saveKey("ai_api_key", cfg.apiKey);
+            if (res.success) {
+              this.apiKey = cfg.apiKey;
+              localStorage.setItem("robot_ai_config", JSON.stringify({ provider: cfg.provider, model: cfg.model, apiKey: "" }));
+              return { encrypted: true };
+            }
+          }
+        }
+        this.apiKey = cfg.apiKey;
+        localStorage.setItem("robot_ai_config", JSON.stringify(cfg));
+        return { encrypted: false };
+      },
+      async respond(message, persona = "general") {
+        this.persona = persona;
+        await Memory.extractFacts(message);
+        if (/(ماذا تعرف عني|ما تعرف عني|وش تعرف عني)/.test(message)) {
+          const facts = await Memory.getFacts();
+          if (!facts.length) return "لا أعرف عنك شيئاً بعد! أخبرني: «اسمي...»، «أحب...»، «عمري...» وسأتذكر.";
+          return "إليك ما أعرفه عنك:\n" + facts.map((f) => `• ${f.fact}`).join("\n");
+        }
+        const local = this.respondLocal(message, persona);
+        if (local) return local;
+        if (this.provider !== "local" && this.apiKey) {
+          try { return await this.callAI(message, persona); }
+          catch (e) { return `⚠️ فشل AI: ${e.message}\n${this.respondLocal(message, persona, true)}`; }
+        }
+        return this.respondLocal(message, persona, true);
+      },
+      respondLocal(message, persona, force = false) {
+        const text = message.trim().toLowerCase();
+        const data = this.responses[persona] || this.responses.general;
+        if (/\b(مرحبا|أهلا|سلام|هاي|hi|hello)\b/.test(text)) return this.pick(data.greetings);
+        if (/(كيف حالك|كيفك)/.test(text)) return this.pick(data.howAreYou);
+        if (/(ما اسمك|من أنت|من تكون)/.test(text)) return this.pick(data.name);
+        if (/(ماذا تستطيع|قدراتك)/.test(text)) return this.pick(data.capabilities);
+        if (/(كم الساعة|الوقت)/.test(text)) return data.time();
+        if (/(ما التاريخ|اليوم كم)/.test(text)) return data.date();
+        if (/(شكرا|شكراً|thanks)/.test(text)) return this.pick(data.thanks);
+        if (/(وداعا|باي|bye)/.test(text)) return this.pick(data.goodbye);
+        if (/(نكتة|اضحكني)/.test(text)) return this.pick(data.joke);
+        if (force || this.provider === "local") return this.pick(data.unknown);
+        return null;
+      },
+      pick(arr) { if (!arr) return "؟"; if (typeof arr === "function") return arr(); return arr[Math.floor(Math.random() * arr.length)]; },
+      async callAI(message, persona) {
+        const systemPrompts = {
+          general: "أنت مساعد روبوت ذكي ودود. تجيب بالعربية المبسطة وتستخدم ما تعرفه عن المستخدم.",
+          coder: "أنت مساعد مبرمج محترف. تجيب بإيجاز مع أمثلة كود.",
+          teacher: "أنت معلم صبور تشرح خطوة بخطوة.",
+          doctor: "أنت مساعد صحي تقدم نصائح عامة.",
+          comedian: "أنت مساعد فكاهي تدمج النكات.",
+        };
+        let system = systemPrompts[persona] || systemPrompts.general;
+        const memCtx = await Memory.buildMemoryContext();
+        if (memCtx) system += "\n\n" + memCtx + "\nاستخدم هذه المعلومات عند الرد.";
+        const history = await Memory.getContext(8);
+        if (this.provider === "gemini") {
+          const model = this.model || "gemini-1.5-flash";
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`;
+          const contents = history.map((h) => ({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.content }] }));
+          contents.push({ role: "user", parts: [{ text: message }] });
+          const res = await fetch(url, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.8, maxOutputTokens: 400 } }),
+          });
+          if (!res.ok) throw new Error(`Gemini ${res.status}`);
+          const data = await res.json();
+          return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "لم أحصل على رد.";
+        }
+        if (this.provider === "openai") {
+          const model = this.model || "gpt-4o-mini";
+          const messages = [{ role: "system", content: system }, ...history.map((h) => ({ role: h.role === "bot" ? "assistant" : "user", content: h.content })), { role: "user", content: message }];
+          const res = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.apiKey}` },
+            body: JSON.stringify({ model, messages, temperature: 0.8, max_tokens: 400 }),
+          });
+          if (!res.ok) throw new Error(`OpenAI ${res.status}`);
+          const data = await res.json();
+          return data.choices?.[0]?.message?.content?.trim() || "لم أحصل على رد.";
+        }
+        return "مزوّد غير معروف.";
+      },
+    };
+
+    /* ============================================================
+       🔊 الصوت
+       ============================================================ */
+    const Voice = {
+      enabled: true, recognition: null, isListening: false, synth: null, voice: null,
+      init() {
+        if ("speechSynthesis" in window) {
+          this.synth = window.speechSynthesis;
+          this.loadVoices();
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          this.recognition = new SR();
+          this.recognition.lang = "ar-SA";
+          this.recognition.continuous = false;
+          this.recognition.interimResults = false;
+          this.recognition.maxAlternatives = 1;
+          this.recognition.onresult = (e) => { const text = e.results[0][0].transcript; if (this.onResult) this.onResult(text); };
+          this.recognition.onerror = (e) => { if (this.onError) this.onError(e.error); this.isListening = false; };
+          this.recognition.onend = () => { this.isListening = false; if (this.onEnd) this.onEnd(); };
+        }
+      },
+      loadVoices() {
+        if (!this.synth) return;
+        const voices = this.synth.getVoices();
+        this.voice = voices.find((v) => v.lang.startsWith("ar")) || voices.find((v) => v.lang.startsWith("en")) || voices[0] || null;
+      },
+      speak(text) {
+        if (!this.enabled || !this.synth) return;
+        this.synth.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "ar-SA"; if (this.voice) u.voice = this.voice;
+        u.rate = 0.95; u.pitch = 1.1;
+        u.onstart = () => { if (this.onSpeakStart) this.onSpeakStart(); };
+        u.onend = () => { if (this.onSpeakEnd) this.onSpeakEnd(); };
+        this.synth.speak(u);
+      },
+      stopSpeaking() { if (this.synth) this.synth.cancel(); },
+      startListening() {
+        if (!this.recognition) { alert("متصفحك لا يدعم التعرف على الصوت."); return false; }
+        if (this.isListening) return false;
+        try { this.recognition.start(); this.isListening = true; return true; } catch (e) { return false; }
+      },
+      stopListening() { if (this.recognition && this.isListening) { try { this.recognition.stop(); } catch (e) {} } this.isListening = false; },
+      toggle() { this.enabled = !this.enabled; if (!this.enabled) this.stopSpeaking(); return this.enabled; },
+    };
+
+    /* ============================================================
+       🎯 الأوامر المتقدمة
+       ============================================================ */
+    const CommandHandler = {
+      async handle(text) {
+        const cmd = text.trim().toLowerCase();
+        if (/(ارقص|رقص|dance)/.test(cmd)) return { action: "move", move: "dancing", reply: "💃 سأرقص لك!" };
+        if (/(انحن|انحني|bow)/.test(cmd)) return { action: "move", move: "bowing", reply: "🙇 انحناءة احترام!" };
+        if (/(اقفز|قفز|jump)/.test(cmd)) return { action: "move", move: "jumping", reply: "⬆️ قفزة!" };
+        if (/(در|دور|spin)/.test(cmd)) return { action: "move", move: "spinning", reply: "🔄 دوران!" };
+        if (/(لوح|تلويح|wave)/.test(cmd)) return { action: "move", move: "waving", reply: "👋 ألوّح لك!" };
+        if (/(اغضب|غضب|angry)/.test(cmd)) return { action: "move", move: "angry", reply: "😠 أغضب!" };
+        if (/(حزن|احزن|sad)/.test(cmd)) return { action: "move", move: "sad", reply: "😢 حزين..." };
+
+        if (window.electronAPI) {
+          const res = await window.electronAPI.executeCommand(text);
+          if (res && res.success) {
+            if (res.action === "calc") return `🧮 النتيجة: ${res.result}`;
+            if (res.action === "time") return `🕐 ${res.time}\n📅 ${res.date}`;
+            if (res.action === "search") return `🔍 جارٍ البحث عن: ${res.query}`;
+            if (res.action === "openApp") return `🚀 جارٍ فتح: ${res.app}`;
+            if (res.action === "folder") return `📁 فتح المجلد`;
+            if (res.action === "volume" || res.action === "mute") return `🔊 تم تعديل الصوت`;
+            return `✅ تم تنفيذ: ${res.action}`;
+          }
+        }
+        return null;
+      },
+    };
+
+    /* ============================================================
+       🤖 التطبيق الرئيسي
+       ============================================================ */
+    const SKINS = ["classic", "modern", "neon", "gold"];
+
+    const App = {
+      robotEl: null, statusText: null, chatMessages: null, input: null,
+      persona: "general", isBusy: false, currentSkinIdx: 0,
+
+      init() {
+        this.robotEl = document.getElementById("robot");
+        this.statusText = document.getElementById("statusText");
+        this.chatMessages = document.getElementById("chatMessages");
+        this.input = document.getElementById("messageInput");
+
+        const savedTheme = localStorage.getItem("robot_theme") || "silver";
+        document.body.setAttribute("data-theme", savedTheme);
+        document.getElementById("themeSelect").value = savedTheme;
+
+        const savedSkin = localStorage.getItem("robot_skin");
+        this.currentSkinIdx = savedSkin ? parseInt(savedSkin) : 0;
+        if (isNaN(this.currentSkinIdx)) this.currentSkinIdx = 0;
+        this.applySkin();
+
+        const savedImg = localStorage.getItem("robot_image");
+        if (savedImg) this.applyRobotImage(savedImg);
+
+        if (typeof Analytics !== "undefined") Analytics.init();
+        Memory.init();
+        Brain.loadConfig();
+        this.syncSettingsUI();
+        this.loadChat();
+
+        Voice.init();
+        Voice.onResult = (t) => { this.input.value = t; this.sendMessage(); };
+        Voice.onError = (err) => { this.setStatus("❌ خطأ في الميكروفون"); this.toast(`خطأ: ${err}`); document.getElementById("micBtn").classList.remove("listening"); };
+        Voice.onEnd = () => { document.getElementById("micBtn").classList.remove("listening"); this.robotEl.classList.remove("listening"); this.setStatus("جاهز..."); };
+        Voice.onSpeakStart = () => { this.robotEl.classList.add("speaking"); this.setStatus("🔊 أتحدث..."); };
+        Voice.onSpeakEnd = () => { this.robotEl.classList.remove("speaking"); this.setStatus("جاهز..."); };
+
+        document.getElementById("sendBtn").addEventListener("click", () => this.sendMessage());
+        this.input.addEventListener("keydown", (e) => { if (e.key === "Enter") this.sendMessage(); });
+        document.getElementById("micBtn").addEventListener("click", () => this.toggleMic());
+
+        document.getElementById("personaSelect").addEventListener("change", (e) => {
+          this.persona = e.target.value;
+          this.playMove("waving");
+          this.toast(`الشخصية: ${e.target.options[e.target.selectedIndex].text}`);
+          if (typeof Analytics !== "undefined") Analytics.recordPersona(e.target.value);
+        });
+
+        document.getElementById("themeSelect").addEventListener("change", (e) => {
+          document.body.setAttribute("data-theme", e.target.value);
+          localStorage.setItem("robot_theme", e.target.value);
+          const themeToSkin = { silver: 0, blue: 1, neon: 2, gold: 3 };
+          this.currentSkinIdx = themeToSkin[e.target.value] ?? 0;
+          this.applySkin();
+        });
+
+        document.getElementById("skinBtn").addEventListener("click", () => {
+          this.currentSkinIdx = (this.currentSkinIdx + 1) % SKINS.length;
+          localStorage.setItem("robot_skin", String(this.currentSkinIdx));
+          this.applySkin();
+          this.playMove("spinning");
+          this.toast(`🎨 الجلد: ${SKINS[this.currentSkinIdx]}`);
+        });
+
+        document.getElementById("voiceToggle").addEventListener("click", (e) => {
+          const en = Voice.toggle();
+          e.target.textContent = en ? "🔊" : "🔇";
+          e.target.classList.toggle("muted", !en);
+          this.toast(en ? "الصوت مفعّل 🔊" : "مكتوم 🔇");
+        });
+
+        document.getElementById("uploadBtn").addEventListener("click", () => document.getElementById("uploadInput").click());
+        document.getElementById("uploadInput").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) this.uploadRobotImage(f); });
+
+        document.getElementById("clearChatBtn").addEventListener("click", () => {
+          this.chatMessages.innerHTML = "";
+          localStorage.removeItem("robot_chat");
+          this.toast("تم مسح المحادثة");
+        });
+
+        document.getElementById("actionDanceBtn").addEventListener("click", () => this.playMove("dancing"));
+        document.getElementById("actionBowBtn").addEventListener("click", () => this.playMove("bowing"));
+        document.getElementById("actionJumpBtn").addEventListener("click", () => this.playMove("jumping"));
+        document.getElementById("actionSpinBtn").addEventListener("click", () => this.playMove("spinning"));
+        document.getElementById("actionWaveBtn").addEventListener("click", () => this.playMove("waving"));
+
+        document.getElementById("settingsBtn").addEventListener("click", () => { this.syncSettingsUI(); document.getElementById("settingsModal").classList.remove("hidden"); });
+        document.getElementById("closeSettingsBtn").addEventListener("click", () => document.getElementById("settingsModal").classList.add("hidden"));
+        document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+          const provider = document.getElementById("providerSelect").value;
+          const apiKey = document.getElementById("apiKeyInput").value.trim();
+          const model = document.getElementById("modelInput").value.trim();
+          const res = await Brain.saveConfig({ provider, apiKey, model });
+
+          const sbUrl = document.getElementById("sbUrl").value.trim();
+          const sbKey = document.getElementById("sbKey").value.trim();
+          const sbEnabled = document.getElementById("sbEnabled").checked;
+          const sbCfg = { url: sbUrl, anonKey: sbKey, enabled: sbEnabled && sbUrl && sbKey };
+          Memory.config = sbCfg;
+          localStorage.setItem("robot_supabase", JSON.stringify(sbCfg));
+
+          document.getElementById("settingsModal").classList.add("hidden");
+          this.toast(res.encrypted ? "✅ تم الحفظ (مشفّر 🔒)" : "✅ تم الحفظ");
+          this.playMove("jumping");
+        });
+
+        document.getElementById("memoryBtn").addEventListener("click", () => this.openMemoryModal());
+        document.getElementById("closeMemoryBtn").addEventListener("click", () => document.getElementById("memoryModal").classList.add("hidden"));
+        document.getElementById("clearMemoryBtn").addEventListener("click", async () => {
+          if (confirm("محو كل الذاكرة والمحادثات؟")) {
+            await Memory.clearMemory();
+            this.openMemoryModal();
+            this.toast("🧠 تم محو الذاكرة");
+          }
+        });
+
+        document.getElementById("dashboardBtn").addEventListener("click", () => {
+          if (typeof Analytics !== "undefined") Analytics.recordUpdateCheck();
+          if (window.electronAPI?.openDashboard) window.electronAPI.openDashboard();
+          else window.open("analytics-ui.html", "_blank");
+        });
+
+        document.addEventListener("dragover", (e) => e.preventDefault());
+        document.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const f = e.dataTransfer?.files?.[0];
+          if (f && f.type.startsWith("image/")) this.uploadRobotImage(f);
+        });
+
+        if (!this.chatMessages.children.length) {
+          this.addMessage("bot", "أهلاً بك! أنا روبوتك الذكي 🤖\n• 🎤 اضغط للتحدث أو اكتب رسالة\n• ⚙️ من الإعدادات → فعّل Gemini/OpenAI للذكاء الحقيقي\n• 🧠 من الإعدادات → Supabase للذاكرة طويلة المدى\n• 🎨 اضغط على زر الجلد لتغيير مظهر الروبوت\n• 📊 زر لوحة التحكم لمشاهدة إحصائياتك\n\nجرّب أن تقول: «اسمي...» أو «أحب...» وسأتذكر!");
+        }
+
+        if (window.electronAPI?.secure) {
+          window.electronAPI.secure.isAvailable().then((res) => {
+            const badge = document.getElementById("encryptionBadge");
+            const backend = document.getElementById("encryptionBackend");
+            if (res.available && badge && backend) {
+              badge.classList.remove("hidden");
+              backend.textContent = res.backend;
+            }
+          });
+        }
+
+        if (window.electronAPI?.isElectron) {
+          window.electronAPI.onUpdateStatus?.((data) => {
+            if (typeof Analytics !== "undefined" && data.status === "downloaded") Analytics.recordUpdateInstall();
+          });
+          window.electronAPI.onUpdateAvailable?.((info) => {
+            this.addMessage("bot", `🔄 تحديث جديد متاح: الإصدار ${info.version}`);
+          });
+        }
+
+        this.setStatus("جاهز...");
+      },
+
+      applySkin() {
+        const skin = SKINS[this.currentSkinIdx];
+        this.robotEl.classList.remove("skin-classic", "skin-modern", "skin-neon", "skin-gold");
+        this.robotEl.classList.add("skin-" + skin);
+      },
+
+      syncSettingsUI() {
+        document.getElementById("providerSelect").value = Brain.provider;
+        document.getElementById("apiKeyInput").value = Brain.apiKey;
+        document.getElementById("modelInput").value = Brain.model;
+        document.getElementById("sbUrl").value = Memory.config.url || "";
+        document.getElementById("sbKey").value = Memory.config.anonKey || "";
+        document.getElementById("sbEnabled").checked = !!Memory.config.enabled;
+      },
+
+      async openMemoryModal() {
+        const stats = Memory.getStats();
+        document.getElementById("memoryStats").textContent =
+          `📨 رسائل: ${stats.localMessages} • 🧠 حقائق: ${stats.localFacts} • ☁️ سحابة: ${stats.cloudEnabled ? "مفعّلة" : "معطلة"}`;
+        const facts = await Memory.getFacts();
+        const container = document.getElementById("memoryFacts");
+        if (!facts.length) container.innerHTML = `<div class="fact-item">لا يوجد شيء محفوظ — قل «اسمي...» أو «أحب...».</div>`;
+        else container.innerHTML = facts.map((f) => `<div class="fact-item"><div class="fact-cat">${f.category}</div><div>${f.fact}</div></div>`).join("");
+        document.getElementById("memoryModal").classList.remove("hidden");
+      },
+
+      playMove(name) {
+        const moves = ["waving", "dancing", "bowing", "jumping", "spinning", "angry", "sad"];
+        moves.forEach((m) => this.robotEl.classList.remove(m));
+        void this.robotEl.offsetWidth;
+        this.robotEl.classList.add(name);
+        const durations = { waving: 1500, dancing: 3000, bowing: 1200, jumping: 700, spinning: 1000, angry: 2000, sad: 4000 };
+        setTimeout(() => this.robotEl.classList.remove(name), durations[name] || 1500);
+      },
+
+      setStatus(text) { this.statusText.textContent = text; },
+
+      toast(text) {
+        const t = document.getElementById("toast");
+        t.textContent = text; t.classList.remove("hidden");
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => t.classList.add("hidden"), 2200);
+      },
+
+      async sendMessage() {
+        const text = this.input.value.trim();
+        if (!text || this.isBusy) return;
+
+        this.addMessage("user", text);
+        await Memory.saveMessage("user", text);
+        if (typeof Analytics !== "undefined") Analytics.recordMessage("user");
+        this.input.value = "";
+        this.isBusy = true;
+        this.setStatus("🤔 أفكر...");
+
+        const cmdResult = await CommandHandler.handle(text);
+        if (cmdResult) {
+          if (typeof Analytics !== "undefined") Analytics.recordCommand(text, cmdResult.move);
+          if (typeof cmdResult === "object" && cmdResult.action === "move") {
+            this.playMove(cmdResult.move);
+            this.addMessage("bot", cmdResult.reply);
+            await Memory.saveMessage("bot", cmdResult.reply);
+            if (Voice.enabled) Voice.speak(cmdResult.reply);
+          } else if (typeof cmdResult === "string") {
+            this.addMessage("bot", cmdResult);
+            await Memory.saveMessage("bot", cmdResult);
+            if (Voice.enabled) Voice.speak(cmdResult);
+          }
+          this.setStatus("جاهز...");
+          this.isBusy = false;
+          return;
+        }
+
+        const typingEl = this.addTyping();
+        const startTime = Date.now();
+        try {
+          const response = await Brain.respond(text, this.persona);
+          const rt = Date.now() - startTime;
+          typingEl.remove();
+          this.addMessage("bot", response);
+          await Memory.saveMessage("bot", response);
+          if (typeof Analytics !== "undefined") Analytics.recordMessage("bot", Brain.provider, rt, true);
+          this.setStatus("جاهز...");
+          if (Voice.enabled) Voice.speak(response);
+        } catch (e) {
+          typingEl.remove();
+          this.addMessage("bot", `⚠️ خطأ: ${e.message}`);
+          if (typeof Analytics !== "undefined") Analytics.recordMessage("bot", Brain.provider, 0, false);
+          this.setStatus("جاهز...");
+        }
+        this.isBusy = false;
+      },
+
+      addMessage(type, text) {
+        const el = document.createElement("div");
+        el.className = `message ${type}`;
+        el.textContent = text;
+        this.chatMessages.appendChild(el);
+        this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+        this.saveChat();
+        return el;
+      },
+
+      addTyping() {
+        const el = document.createElement("div");
+        el.className = "message bot typing";
+        el.innerHTML = "<span></span><span></span><span></span>";
+        this.chatMessages.appendChild(el);
+        this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+        return el;
+      },
+
+      saveChat() {
+        try {
+          const msgs = [...this.chatMessages.querySelectorAll(".message")].map((el) => ({
+            type: el.classList.contains("user") ? "user" : "bot",
+            text: el.textContent,
+          })).slice(-50);
+          localStorage.setItem("robot_chat", JSON.stringify(msgs));
+        } catch (e) {}
+      },
+
+      loadChat() {
+        try {
+          const msgs = JSON.parse(localStorage.getItem("robot_chat") || "[]");
+          msgs.forEach((m) => {
+            const el = document.createElement("div");
+            el.className = `message ${m.type}`;
+            el.textContent = m.text;
+            this.chatMessages.appendChild(el);
+          });
+          this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+        } catch (e) {}
+      },
+
+      toggleMic() {
+        const btn = document.getElementById("micBtn");
+        if (Voice.isListening) {
+          Voice.stopListening();
+          btn.classList.remove("listening");
+          this.robotEl.classList.remove("listening");
+          this.setStatus("جاهز...");
+          return;
+        }
+        if (Voice.startListening()) {
+          btn.classList.add("listening");
+          this.robotEl.classList.add("listening");
+          this.setStatus("🎤 أستمع إليك...");
+        }
+      },
+
+      uploadRobotImage(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const url = e.target.result;
+          this.applyRobotImage(url);
+          try { localStorage.setItem("robot_image", url); } catch (err) {}
+          this.toast("✅ تم تعيين صورة الروبوت");
+          this.playMove("waving");
+        };
+        reader.readAsDataURL(file);
+      },
+
+      applyRobotImage(url) {
+        const bg = document.getElementById("robotBg");
+        bg.style.backgroundImage = `url("${url}")`;
+        bg.classList.add("has-image");
+      },
+    };
+
+    document.addEventListener("DOMContentLoaded", () => App.init());
+  </script>
+</body>
+</html>
